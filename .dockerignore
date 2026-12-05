@@ -1,0 +1,9 @@
+.git
+.venv*
+**/__pycache__
+.pytest_cache
+mlartifacts
+mlflow.db*
+data
+resultats
+*.zip

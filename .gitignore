@@ -1,0 +1,10 @@
+.venv*/
+__pycache__/
+.pytest_cache/
+data/
+model/*.joblib
+model/metadata.json
+mlflow.db*
+mlartifacts/
+resultats/
+*.zip

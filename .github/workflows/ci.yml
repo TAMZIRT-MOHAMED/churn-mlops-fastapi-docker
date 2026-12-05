@@ -1,0 +1,35 @@
+name: TP6 Modele API et DAGs
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  modele-api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Donnees entrainement promotion export
+        run: docker compose --profile outils run --build --rm entrainement
+      - name: Tests API et donnees
+        run: docker compose --profile outils run --rm entrainement python -m pytest -q
+      - name: Construction image legere
+        run: docker compose build api
+      - name: Test image
+        run: |
+          docker compose up -d api
+          docker compose --profile outils run --rm entrainement python scripts/smoke_api.py http://api:8000
+          docker image inspect churn-api:1.0 --format '{{.Size}}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: modele-et-resultats
+          path: |
+            model/
+            resultats/
+      - name: Journaux et arret
+        if: always()
+        run: |
+          docker compose logs api
+          docker compose down
+  dags-airflow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Chargement des trois DAGs
+        run: docker compose --profile outils run --rm dags-check

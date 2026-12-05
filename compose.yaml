@@ -1,0 +1,38 @@
+services:
+  api:
+    image: churn-api:1.0
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
+  entrainement:
+    profiles: [outils]
+    image: churn-training:tp6
+    build:
+      context: .
+      dockerfile: Dockerfile.training
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+  mlflow:
+    profiles: [suivi]
+    image: churn-training:tp6
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+    ports:
+      - "127.0.0.1:5000:5000"
+    command: ["mlflow","server","--host","0.0.0.0","--port","5000","--backend-store-uri","sqlite:////workspace/mlflow.db","--artifacts-destination","/workspace/mlartifacts"]
+  dags-check:
+    profiles: [outils]
+    image: apache/airflow:3.1.0-python3.12
+    entrypoint: [python]
+    command: [scripts/check_dags.py]
+    working_dir: /opt/airflow/project
+    environment:
+      AIRFLOW_HOME: /tmp/airflow-tp6
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    volumes:
+      - .:/opt/airflow/project
